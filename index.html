@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plastic Extrusion Simulation — Screw Extrusion Analysis</title>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Clean subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Tabular numerals for smooth live updates */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col lg:flex-row lg:h-screen lg:overflow-hidden">
+
+    <!-- ==================== LEFT SIDEBAR ==================== -->
+    <aside class="w-full lg:w-80 xl:w-[360px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col lg:h-full shadow-sm z-10 shrink-0">
+        <!-- Brand Header -->
+        <div class="px-5 py-4 bg-slate-900 text-white border-b border-slate-800">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight leading-snug">Plastic Extrusion Simulation</h1>
+                    <p class="text-xs text-slate-400 mt-0.5 font-medium">Screw Extrusion Analysis</p>
+                </div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                    SI Model
+                </span>
+            </div>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <div class="flex text-sm bg-slate-800 border-b border-slate-700">
+            <button id="tabForward" type="button" class="flex-1 py-2.5 px-3 text-center font-semibold text-white bg-slate-900 border-b-2 border-cyan-400 transition-colors">
+                Forward Simulation
+            </button>
+            <button id="tabGoalSeek" type="button" class="flex-1 py-2.5 px-3 text-center font-semibold text-slate-400 hover:text-white border-b-2 border-transparent transition-colors">
+                Goal Seek
+            </button>
+        </div>
+
+        <!-- TAB 1: FORWARD SIMULATION PANEL -->
+        <div id="panelForward" class="flex-1 overflow-y-auto p-5 space-y-5">
+            <!-- Group 1: Screw & Barrel Geometry -->
+            <section>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Screw &amp; Barrel Geometry</h2>
+                    <button id="btnReset" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition-colors">
+                        Reset Defaults
+                    </button>
+                </div>
+
+                <!-- D: Screw Diameter -->
+                <div class="mb-3.5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="txt-D" class="text-sm font-medium text-slate-700">Screw Diameter <span class="font-semibold">D</span> <span class="text-xs text-slate-400">(mm)</span></label>
+                        <input type="text" inputmode="decimal" id="txt-D" class="w-20 text-sm font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-2 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <input type="range" id="rng-D" min="20" max="150" step="1" class="w-full accent-blue-600 cursor-pointer">
+                </div>
+
+                <!-- H: Channel Depth -->
+                <div class="mb-3.5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="txt-H" class="text-sm font-medium text-slate-700">Channel Depth <span class="font-semibold">H</span> <span class="text-xs text-slate-400">(mm)</span></label>
+                        <input type="text" inputmode="decimal" id="txt-H" class="w-20 text-sm font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-2 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <input type="range" id="rng-H" min="1.5" max="15.0" step="0.1" class="w-full accent-blue-600 cursor-pointer">
+                </div>
+
+                <!-- theta: Helix Angle -->
+                <div class="mb-3.5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="txt-theta" class="text-sm font-medium text-slate-700">Helix Angle <span class="font-semibold">&theta;</span> <span class="text-xs text-slate-400">(deg)</span></label>
+                        <input type="text" inputmode="decimal" id="txt-theta" class="w-20 text-sm font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-2 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <input type="range" id="rng-theta" min="10" max="35" step="0.5" class="w-full accent-blue-600 cursor-pointer">
+                </div>
+
+                <!-- L: Barrel Length -->
+                <div class="mb-1">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="txt-L" class="text-sm font-medium text-slate-700">Barrel Length <span class="font-semibold">L</span> <span class="text-xs text-slate-400">(m)</span></label>
+                        <input type="text" inputmode="decimal" id="txt-L" class="w-20 text-sm font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md px-2 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <input type="range" id="rng-L" min="0.5" max="4.0" step="0.1" class="w-full accent-blue-600 cursor-pointer">
+                </div>
+            </section>
+
+            <!-- Group 2: Process & Material -->
+            <section class="pt-4 border-t border-slate-100">
+                <h2 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-3">Process &amp; Material</h2>
+
+                <!-- N: Screw Speed -->
+                <div class="mb-3.5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="txt-N" class="text-sm font-medium text-slate-700">Screw Speed <span class="font-semibold">N</span> <span class="text-xs text-slate-400">(rpm)</span></label>
+                        <input type="text" inputmode="decimal" id="txt-N" class="w-20 text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <input type="range" id="rng-N" min="10" max="200" step="1" class="w-full accent-emerald-600 cursor-pointer">
+                </div>
+
+                <!-- eta: Melt Viscosity -->
+                <div class="mb-1">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="txt-eta" class="text-sm font-medium text-slate-700">Melt Viscosity <span class="font-semibold">&eta;</span> <span class="text-xs text-slate-400">(Pa&middot;s)</span></label>
+                        <input type="text" inputmode="decimal" id="txt-eta" class="w-20 text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <input type="range" id="rng-eta" min="10" max="1000" step="5" class="w-full accent-emerald-600 cursor-pointer">
+                </div>
+            </section>
+
+            <!-- Group 3: Die Geometry -->
+            <section class="pt-4 border-t border-slate-100">
+                <h2 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-3">Die Geometry</h2>
+
+                <!-- Dd: Die Opening Diameter -->
+                <div class="mb-3.5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="txt-Dd" class="text-sm font-medium text-slate-700">Die Opening <span class="font-semibold">D<sub>d</sub></span> <span class="text-xs text-slate-400">(mm)</span></label>
+                        <input type="text" inputmode="decimal" id="txt-Dd" class="w-20 text-sm font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-2 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <input type="range" id="rng-Dd" min="1.5" max="20.0" step="0.1" class="w-full accent-rose-600 cursor-pointer">
+                </div>
+
+                <!-- Ld: Die Land Length -->
+                <div class="mb-1">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="txt-Ld" class="text-sm font-medium text-slate-700">Die Land Length <span class="font-semibold">L<sub>d</sub></span> <span class="text-xs text-slate-400">(mm)</span></label>
+                        <input type="text" inputmode="decimal" id="txt-Ld" class="w-20 text-sm font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-2 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <input type="range" id="rng-Ld" min="5" max="80" step="1" class="w-full accent-rose-600 cursor-pointer">
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 2: GOAL SEEK PANEL -->
+        <div id="panelGoalSeek" class="flex-1 overflow-y-auto p-5 space-y-5 hidden">
+            <div>
+                <h2 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Reverse Calculation (Goal Seek)</h2>
+                <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                    Determine the exact input value required to reach a target output while holding all other extrusion parameters constant.
+                </p>
+
+                <!-- Set Target For -->
+                <div class="mb-4">
+                    <label for="gsTargetVar" class="block text-sm font-semibold text-slate-700 mb-1.5">Set Target For:</label>
+                    <select id="gsTargetVar" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="Qop">Melt Output (Qop) [L/min]</option>
+                        <option value="Pop">Head Pressure (Pop) [MPa]</option>
+                        <option value="Qd">Drag Flow (Qd) [L/min]</option>
+                        <option value="Pmax">Max Head Pressure (Pmax) [MPa]</option>
+                        <option value="Ks">Die Shape Factor (Ks) [mm³]</option>
+                        <option value="Bs">Die Swell Ratio (Bs = De/Dd) [-]</option>
+                    </select>
+                </div>
+
+                <!-- To Value -->
+                <div class="mb-4">
+                    <label for="gsTargetVal" class="block text-sm font-semibold text-slate-700 mb-1.5">To Value:</label>
+                    <input type="text" inputmode="decimal" id="gsTargetVal" value="2.50" class="w-full text-sm font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- By Changing -->
+                <div class="mb-5">
+                    <label for="gsChangeVar" class="block text-sm font-semibold text-slate-700 mb-1.5">By Changing:</label>
+                    <select id="gsChangeVar" class="w-full text-sm bg-white border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="N">Screw Speed N (rpm)</option>
+                        <option value="Dd">Die Opening Diameter Dd (mm)</option>
+                        <option value="D">Screw Diameter D (mm)</option>
+                        <option value="H">Channel Depth H (mm)</option>
+                        <option value="theta">Helix Angle θ (deg)</option>
+                        <option value="L">Barrel Length L (m)</option>
+                        <option value="eta">Melt Viscosity η (Pa·s)</option>
+                        <option value="Ld">Die Land Length Ld (mm)</option>
+                    </select>
+                </div>
+
+                <button id="btnGoalSeek" type="button" class="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-2.5 px-4 rounded-lg shadow-sm transition-colors">
+                    Calculate &amp; Apply
+                </button>
+
+                <!-- Feedback Box -->
+                <div id="gsFeedback" class="mt-4 text-xs leading-relaxed hidden p-3.5 rounded-lg border"></div>
+            </div>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-500 text-center">
+            US Format (en-US) &middot; Single Source of Truth Engine
+        </div>
+    </aside>
+
+    <!-- ==================== MAIN DASHBOARD AREA ==================== -->
+    <main class="flex-1 flex flex-col lg:h-full lg:overflow-y-auto">
+        <div class="p-4 sm:p-6 lg:p-7 space-y-5 max-w-[1440px] w-full mx-auto">
+
+            <!-- TOP KPI RESULT CARDS ROW -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <!-- Card 1: Equilibrium Output (Qop = Qd - Qp) -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-emerald-500 p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Equilibrium Output (Q<sub>op</sub>)</p>
+                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">Q<sub>op</sub> = Q<sub>d</sub> &minus; Q<sub>p</sub></span>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="kpi-Qop" class="text-3xl font-extrabold text-emerald-700 tabular-nums">0.00</span>
+                        <span class="text-sm font-semibold text-slate-500">L/min</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-xs font-semibold tabular-nums">
+                        <span class="text-sky-700">Q<sub>d</sub>: <strong id="kpi-Qd">0.00</strong></span>
+                        <span class="text-slate-300">|</span>
+                        <span class="text-rose-600">Q<sub>p</sub>: <strong id="kpi-Qp">0.00</strong></span>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10.5px] font-mono text-slate-500 leading-relaxed">
+                        <div>Q<sub>d</sub> = &frac12;&pi;&sup2;D&sup2;NH sin&theta; cos&theta;</div>
+                        <div>Q<sub>p</sub> = &pi;DH&sup3;sin&sup2;&theta;&middot;P<sub>op</sub> / (12&eta;L)</div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Head Pressure (Pop) -->
+                <div id="card-Pop" class="bg-white rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-indigo-500 p-4 flex flex-col justify-between transition-colors duration-200">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Head Pressure (P<sub>op</sub>)</p>
+                        <span id="badge-Pop-status" class="hidden text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border">High Pressure</span>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="kpi-Pop" class="text-3xl font-extrabold text-indigo-700 tabular-nums transition-colors duration-200">0.00</span>
+                        <span class="text-sm font-semibold text-slate-500">MPa</span>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10.5px] font-mono text-slate-500 leading-relaxed">
+                        <div>P<sub>op</sub> = Q<sub>d</sub> / (B + K<sub>s</sub>/&eta;)</div>
+                        <div class="text-slate-400">B = &pi;DH&sup3;sin&sup2;&theta; / (12&eta;L)</div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Max Head Pressure (Pmax) -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-orange-500 p-4 flex flex-col justify-between">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Max Head Pressure (P<sub>max</sub>)</p>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="kpi-Pmax" class="text-3xl font-extrabold text-orange-600 tabular-nums">0.00</span>
+                        <span class="text-sm font-semibold text-slate-500">MPa</span>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10.5px] font-mono text-slate-500 leading-relaxed">
+                        <div>P<sub>max</sub> = 6&pi;DN&eta;L cot&theta; / H&sup2;</div>
+                        <div class="text-slate-400">Closed-discharge limit (Q = 0)</div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Die Swell (Bs) & Die Shape Factor (Ks) -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-cyan-500 p-4 flex flex-col justify-between">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Die Swell &amp; Shape Factor</p>
+                    <div class="mt-2 flex items-baseline justify-between gap-2">
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-xs font-bold text-slate-500">B<sub>s</sub></span>
+                            <span id="kpi-Bs" class="text-3xl font-extrabold text-cyan-700 tabular-nums">1.00</span>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-600 tabular-nums">
+                            D<sub>e</sub>: <strong id="kpi-De" class="text-slate-800">0.00</strong> mm
+                        </span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-xs font-semibold tabular-nums">
+                        <span class="text-indigo-700">K<sub>s</sub> = <strong id="kpi-Ks">0.000</strong> mm&sup3;</span>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10.5px] font-mono text-slate-500 leading-relaxed">
+                        <div>B<sub>s</sub> = D<sub>e</sub> / D<sub>d</sub></div>
+                        <div>K<sub>s</sub> = &pi;D<sub>d</sub><sup>4</sup> / (128L<sub>d</sub>)</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- INTERACTIVE 2D SVG EXTRUDER MODEL WITH DRAG FLOW & BACK PRESSURE EFFECTS -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <!-- Header + Interactive Layer Toggles -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3.5">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Single-Screw Extruder Flow Visualization</h2>
+                        <p class="text-xs text-slate-500">Live drag flow streamlines, die-head pressure glow, reverse back-pressure currents, and channel velocity profile.</p>
+                    </div>
+                    <!-- Interactive Layer Toggle Pills -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer select-none border transition-colors bg-cyan-50 border-cyan-300 text-cyan-900 hover:bg-cyan-100">
+                            <input type="checkbox" id="toggleDragFlow" checked class="accent-cyan-600 rounded cursor-pointer">
+                            <span>Drag Flow (Q<sub>d</sub>)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer select-none border transition-colors bg-rose-50 border-rose-300 text-rose-900 hover:bg-rose-100">
+                            <input type="checkbox" id="toggleBackPressure" checked class="accent-rose-600 rounded cursor-pointer">
+                            <span>Back Pressure (Q<sub>p</sub>)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer select-none border transition-colors bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100">
+                            <input type="checkbox" id="toggleVelocityProfile" checked class="accent-emerald-600 rounded cursor-pointer">
+                            <span>Velocity Profile</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Responsive SVG Canvas -->
+                <div class="w-full overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
+                    <svg id="extruderSvg" viewBox="0 0 1050 480" class="w-full min-w-[780px] h-auto block select-none" aria-label="Interactive single-screw extrusion model with drag flow and back pressure visualizations">
+                        <defs>
+                            <!-- Arrowhead Markers -->
+                            <marker id="arrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+                            </marker>
+                            <marker id="arrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+                            </marker>
+                            <marker id="arrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+                            </marker>
+                            <marker id="arrIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8"/>
+                            </marker>
+                            <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+                            </marker>
+                            <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+                            </marker>
+                            <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+                            </marker>
+
+                            <!-- Metallic Shaft & Flight Gradients -->
+                            <linearGradient id="shaftGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#475569"/>
+                                <stop offset="25%" stop-color="#94a3b8"/>
+                                <stop offset="50%" stop-color="#e2e8f0"/>
+                                <stop offset="80%" stop-color="#64748b"/>
+                                <stop offset="100%" stop-color="#334155"/>
+                            </linearGradient>
+                            <linearGradient id="flightGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#1e293b"/>
+                                <stop offset="35%" stop-color="#64748b"/>
+                                <stop offset="65%" stop-color="#cbd5e1"/>
+                                <stop offset="100%" stop-color="#0f172a"/>
+                            </linearGradient>
+                            <linearGradient id="barrelWallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#64748b"/>
+                                <stop offset="50%" stop-color="#94a3b8"/>
+                                <stop offset="100%" stop-color="#475569"/>
+                            </linearGradient>
+                            <linearGradient id="heaterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#fb923c"/>
+                                <stop offset="100%" stop-color="#ea580c"/>
+                            </linearGradient>
+
+                            <!-- Melt Base Gradient -->
+                            <linearGradient id="meltBaseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#0c4a6e"/>
+                                <stop offset="55%" stop-color="#0369a1"/>
+                                <stop offset="100%" stop-color="#0284c7"/>
+                            </linearGradient>
+
+                            <!-- Dynamic High-Pressure Glow Gradient (updated via JS) -->
+                            <radialGradient id="pressureGlowGrad" cx="85%" cy="50%" r="75%">
+                                <stop id="glowStop0" offset="0%" stop-color="#f43f5e" stop-opacity="0.85"/>
+                                <stop id="glowStop1" offset="55%" stop-color="#fb923c" stop-opacity="0.45"/>
+                                <stop id="glowStop2" offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+                            </radialGradient>
+
+                            <!-- Soft Glow Filter for Streamlines & Pressure -->
+                            <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                                <feMerge>
+                                    <feMergeNode in="blur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+
+                            <!-- Clip Paths -->
+                            <clipPath id="clipBarrel">
+                                <rect x="115" y="165" width="530" height="100"/>
+                            </clipPath>
+                            <clipPath id="clipDieChamber">
+                                <polygon id="clipDiePoly" points="645,165 760,197 760,233 645,265"/>
+                            </clipPath>
+                            <clipPath id="clipExtrudate">
+                                <path id="clipExtrudatePath" d="M 760 197 L 1015 193 L 1015 237 L 760 233 Z"/>
+                            </clipPath>
+                        </defs>
+
+                        <!-- Dark Blueprint Background & Subtle Grid -->
+                        <rect x="0" y="0" width="1050" height="480" fill="#0f172a"/>
+                        <g stroke="#1e293b" stroke-width="1" opacity="0.6">
+                            <line x1="0" y1="95" x2="1050" y2="95"/>
+                            <line x1="0" y1="165" x2="1050" y2="165"/>
+                            <line x1="0" y1="265" x2="1050" y2="265"/>
+                            <line x1="0" y1="322" x2="1050" y2="322"/>
+                            <line x1="210" y1="0" x2="210" y2="480"/>
+                            <line x1="420" y1="0" x2="420" y2="480"/>
+                            <line x1="630" y1="0" x2="630" y2="480"/>
+                            <line x1="840" y1="0" x2="840" y2="480"/>
+                        </g>
+
+                        <!-- ==================== BAND 2: CENTER EXTRUDER MODEL (y: 125 to 300) ==================== -->
+                        <!-- Extruder Interior Melt -->
+                        <rect x="115" y="165" width="530" height="100" fill="url(#meltBaseGrad)"/>
+                        <polygon id="svgDieMelt" points="665,165 760,197 760,233 665,265" fill="#0284c7"/>
+                        <!-- Extrudate with dynamic die swell -->
+                        <path id="svgExtrudate" d="M 760 197 L 800 197 Q 835 191 880 191 L 1020 191 L 1020 239 L 880 239 Q 835 239 800 233 L 760 233 Z" fill="#38bdf8"/>
+
+                        <!-- Extrudate Animated Flow Lines -->
+                        <g clip-path="url(#clipExtrudate)">
+                            <g id="svgExtrudateLines"></g>
+                        </g>
+
+                        <!-- Back-Pressure Die Head Glow & Pulsing Waves -->
+                        <g id="layerBackPressureChamber">
+                            <polygon id="svgPressureGlowPoly" points="500,165 760,165 760,265 500,265" fill="url(#pressureGlowGrad)" clip-path="url(#clipDieChamber)"/>
+                            <rect id="svgMeteringPressureGlow" x="420" y="165" width="225" height="100" fill="url(#pressureGlowGrad)" opacity="0.55"/>
+                            <g id="svgPressureWaves" clip-path="url(#clipBarrel)"></g>
+                        </g>
+
+                        <!-- Barrel Casing & Heaters -->
+                        <rect x="115" y="147" width="530" height="18" fill="url(#barrelWallGrad)" stroke="#334155" stroke-width="1.5"/>
+                        <rect x="115" y="265" width="530" height="18" fill="url(#barrelWallGrad)" stroke="#334155" stroke-width="1.5"/>
+
+                        <!-- Heating Zones -->
+                        <g fill="url(#heaterGrad)" stroke="#9a3412" stroke-width="1">
+                            <rect x="225" y="137" width="74" height="10" rx="2"/>
+                            <rect x="330" y="137" width="74" height="10" rx="2"/>
+                            <rect x="435" y="137" width="74" height="10" rx="2"/>
+                            <rect x="540" y="137" width="74" height="10" rx="2"/>
+                            <rect x="225" y="283" width="74" height="10" rx="2"/>
+                            <rect x="330" y="283" width="74" height="10" rx="2"/>
+                            <rect x="435" y="283" width="74" height="10" rx="2"/>
+                            <rect x="540" y="283" width="74" height="10" rx="2"/>
+                        </g>
+
+                        <!-- Breaker Plate -->
+                        <rect x="645" y="147" width="20" height="136" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+                        <g fill="#0284c7">
+                            <rect x="645" y="175" width="20" height="10"/>
+                            <rect x="645" y="197" width="20" height="10"/>
+                            <rect x="645" y="219" width="20" height="10"/>
+                            <rect x="645" y="241" width="20" height="10"/>
+                        </g>
+
+                        <!-- Die Head & Die Land -->
+                        <polygon id="svgDieTop" points="665,147 682,147 760,179 760,197 665,165" fill="url(#barrelWallGrad)" stroke="#1e293b" stroke-width="1.5"/>
+                        <polygon id="svgDieBot" points="665,283 682,283 760,251 760,233 665,265" fill="url(#barrelWallGrad)" stroke="#1e293b" stroke-width="1.5"/>
+                        <rect id="svgDieLandTop" x="760" y="147" width="40" height="50" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
+                        <rect id="svgDieLandBot" x="760" y="233" width="40" height="50" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
+
+                        <!-- Drive Shaft & Screw -->
+                        <rect x="24" y="195" width="91" height="40" fill="url(#shaftGrad)" stroke="#1e293b" stroke-width="1.5"/>
+                        <path d="M 54 198 A 20 20 0 0 0 54 232" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrCyan)"/>
+                        <line x1="14" y1="215" x2="108" y2="215" stroke="#475569" stroke-width="1" stroke-dasharray="6,4"/>
+
+                        <!-- Screw Speed N Compact Badge (Left) -->
+                        <g>
+                            <rect x="14" y="248" width="94" height="40" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+                            <text x="61" y="263" text-anchor="middle" font-size="9" font-weight="600" fill="#94a3b8">Screw Speed</text>
+                            <text id="svg-val-N" x="61" y="279" text-anchor="middle" font-size="10.5" font-weight="800" fill="#38bdf8">N = 60.00 rpm</text>
+                            <line x1="61" y1="248" x2="61" y2="236" stroke="#38bdf8" stroke-width="1.2"/>
+                        </g>
+
+                        <!-- Dynamic Screw Core -->
+                        <rect id="svgScrewCore" x="115" y="193" width="530" height="44" fill="url(#shaftGrad)" stroke="#1e293b" stroke-width="1.5"/>
+
+                        <!-- Animated Screw Flights (clipped inside barrel) -->
+                        <g clip-path="url(#clipBarrel)">
+                            <g id="svgFlightsGroup"></g>
+                        </g>
+
+                        <!-- Drag Flow (Qd) Forward Streamlines & Particles -->
+                        <g id="layerDragFlow" clip-path="url(#clipBarrel)" filter="url(#softGlow)">
+                            <g id="svgDragStreamlines"></g>
+                            <g id="svgDragParticles"></g>
+                        </g>
+
+                        <!-- Back Pressure (Qp) Reverse Streamlines & Arrows -->
+                        <g id="layerBackPressure" clip-path="url(#clipBarrel)" filter="url(#softGlow)">
+                            <g id="svgBackStreamlines"></g>
+                            <g id="svgBackParticles"></g>
+                        </g>
+
+                        <!-- Hopper & Animated Pellets (positioned cleanly below Top Band) -->
+                        <polygon points="134,147 188,147 188,118 214,90 108,90 134,118" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+                        <polygon points="139,147 183,147 183,120 202,98 120,98 139,120" fill="#0c4a6e"/>
+                        <g id="svgHopperPellets"></g>
+                        <text x="161" y="85" text-anchor="middle" font-size="9.5" font-weight="700" fill="#94a3b8" letter-spacing="0.06em">HOPPER</text>
+
+                        <!-- Screw Zone Dividers & Labels (y: 300 to 316) -->
+                        <g font-size="10" font-weight="600" fill="#64748b">
+                            <text x="203" y="311" text-anchor="middle">Feed Section</text>
+                            <text x="380" y="311" text-anchor="middle">Compression Section</text>
+                            <text x="557" y="311" text-anchor="middle">Metering Section</text>
+                            <line x1="292" y1="298" x2="292" y2="316" stroke="#334155" stroke-width="1.2"/>
+                            <line x1="468" y1="298" x2="468" y2="316" stroke="#334155" stroke-width="1.2"/>
+                        </g>
+
+                        <!-- ==================== BAND 3: BOTTOM VELOCITY PROFILE & CALLOUTS (y: 325 to 468) ==================== -->
+                        <!-- LEFT/CENTER-LEFT: Dedicated Live Channel Velocity Profile Inset -->
+                        <g id="layerVelocityProfile" transform="translate(18, 326)">
+                            <rect x="0" y="0" width="420" height="142" rx="10" fill="#0b1222" stroke="#334155" stroke-width="1.4"/>
+                            <text x="14" y="18" font-size="10" font-weight="800" fill="#f1f5f9" letter-spacing="0.04em">LIVE CHANNEL VELOCITY PROFILE</text>
+                            <text id="vp-regime-badge" x="406" y="18" text-anchor="end" font-size="9.5" font-weight="700" fill="#34d399">Forward Flow</text>
+
+                            <!-- Moving Barrel Wall (Top: y = 38) -->
+                            <line x1="22" y1="38" x2="398" y2="38" stroke="#64748b" stroke-width="2"/>
+                            <text x="22" y="32" font-size="8.5" font-weight="600" fill="#94a3b8">Barrel Wall (y = H, V<tspan dy="2" font-size="7">z</tspan><tspan dy="-2"> &rarr;)</tspan></text>
+
+                            <!-- Stationary Screw Root (Bottom: y = 104) -->
+                            <line x1="22" y1="104" x2="398" y2="104" stroke="#64748b" stroke-width="2"/>
+                            <text x="22" y="116" font-size="8.5" font-weight="600" fill="#94a3b8">Screw Root (y = 0)</text>
+
+                            <!-- Zero Velocity Vertical Reference Axis (x = 160) -->
+                            <line x1="160" y1="38" x2="160" y2="104" stroke="#475569" stroke-width="1.2" stroke-dasharray="3,3"/>
+                            <text x="160" y="116" text-anchor="middle" font-size="8.5" font-weight="700" fill="#94a3b8">0</text>
+                            <text x="122" y="116" text-anchor="middle" font-size="8" font-weight="600" fill="#fb7185">&larr; Rev</text>
+                            <text x="280" y="116" text-anchor="middle" font-size="8.5" font-weight="600" fill="#38bdf8">Forward Velocity &rarr;</text>
+
+                            <!-- Dynamic Curves (updated via JS) -->
+                            <path id="vpNetArea" d="" fill="#10b981" opacity="0.16"/>
+                            <path id="vpDragPath" d="" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4,3"/>
+                            <path id="vpBackPath" d="" fill="none" stroke="#fb7185" stroke-width="2" stroke-dasharray="4,3"/>
+                            <path id="vpNetPath" d="" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/>
+
+                            <!-- Legend Strip (Cleanly padded at y = 132) -->
+                            <g transform="translate(22, 132)" font-size="8.5" font-weight="600">
+                                <line x1="0" y1="-3" x2="16" y2="-3" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,2"/>
+                                <text x="21" y="0" fill="#bae6fd">Drag (Qd)</text>
+
+                                <line x1="108" y1="-3" x2="124" y2="-3" stroke="#fb7185" stroke-width="2" stroke-dasharray="3,2"/>
+                                <text x="129" y="0" fill="#fecdd3">Back Pressure (Qp)</text>
+
+                                <line x1="258" y1="-3" x2="274" y2="-3" stroke="#34d399" stroke-width="2.5"/>
+                                <text x="279" y="0" fill="#a7f3d0">Net (Q = Qd &minus; Qp)</text>
+                            </g>
+                        </g>
+
+                        <!-- ==================== TOP-MOST CALLOUTS & UNOBSTRUCTED LEADER ARROWS ==================== -->
+                        <g id="layerCallouts">
+                            <!-- Top Badge 1: Drag Flow (Qd) -> points through gap x=314 to upper drag streamline -->
+                            <g>
+                                <path id="arrow-Qd-bg" d="M 222 72 L 222 108 L 314 108 L 314 176" fill="none" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+                                <path id="arrow-Qd" d="M 222 72 L 222 108 L 314 108 L 314 176" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4,3" stroke-linejoin="round" marker-end="url(#arrCyan)"/>
+                                <circle id="dot-Qd" cx="314" cy="178" r="3" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+                                <rect x="18" y="14" width="218" height="58" rx="8" fill="#082f49" stroke="#06b6d4" stroke-width="1.4"/>
+                                <text x="30" y="33" font-size="9.5" font-weight="700" fill="#67e8f9" letter-spacing="0.04em">DRAG FLOW (FORWARD)</text>
+                                <text id="svg-val-Qd" x="30" y="55" font-size="13" font-weight="800" fill="#ffffff">Qd = 0.00 L/min &rarr;</text>
+                            </g>
+
+                            <!-- Top Badge 2: Barrel Geometry (L & D) -> points through gap x=420 to barrel wall -->
+                            <g>
+                                <path d="M 420 72 L 420 151" fill="none" stroke="#0f172a" stroke-width="4"/>
+                                <path d="M 420 72 L 420 151" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrSlate)"/>
+                                <circle cx="420" cy="154" r="3" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.2"/>
+                                <rect x="254" y="14" width="236" height="58" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.3"/>
+                                <text x="266" y="33" font-size="9.5" font-weight="700" fill="#94a3b8" letter-spacing="0.04em">BARREL GEOMETRY (L &amp; D)</text>
+                                <text id="svg-val-LD" x="266" y="55" font-size="12.5" font-weight="800" fill="#f1f5f9">L = 1.90 m | D = 75.00 mm</text>
+                            </g>
+
+                            <!-- Top Badge 3: Channel & Helix (H & theta) -> points through gap x=524 into screw channel -->
+                            <g>
+                                <path id="arrow-H-bg" d="M 524 72 L 524 180" fill="none" stroke="#0f172a" stroke-width="4"/>
+                                <path id="arrow-H" d="M 524 72 L 524 180" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrCyan)"/>
+                                <circle id="dot-H" cx="524" cy="183" r="3" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+                                <rect x="508" y="14" width="244" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/>
+                                <text x="520" y="33" font-size="9.5" font-weight="700" fill="#7dd3fc" letter-spacing="0.04em">CHANNEL &amp; HELIX (H &amp; &theta;)</text>
+                                <text id="svg-val-Htheta" x="520" y="55" font-size="12.5" font-weight="800" fill="#f1f5f9">H = 6.00 mm | &theta; = 20.00&deg;</text>
+                            </g>
+
+                            <!-- Top Badge 4: Head Pressure (Pop) -> points directly into die entry pressure chamber -->
+                            <g>
+                                <path d="M 810 72 L 810 106 L 705 106 L 705 198" fill="none" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+                                <path id="arrow-Pop" d="M 810 72 L 810 106 L 705 106 L 705 198" fill="none" stroke="#818cf8" stroke-width="1.6" stroke-dasharray="4,3" stroke-linejoin="round" marker-end="url(#arrIndigo)"/>
+                                <circle id="dot-Pop" cx="705" cy="201" r="3.2" fill="#818cf8" stroke="#0f172a" stroke-width="1.2"/>
+                                <rect id="box-Pop" x="770" y="14" width="262" height="58" rx="8" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.4"/>
+                                <text id="lbl-Pop" x="782" y="33" font-size="9.5" font-weight="700" fill="#c7d2fe" letter-spacing="0.04em">HEAD PRESSURE AT DIE ENTRY</text>
+                                <text id="svg-val-Pop" x="782" y="55" font-size="13" font-weight="800" fill="#ffffff">Pop = 0.00 MPa (Max: 0.00)</text>
+                            </g>
+
+                            <!-- Bottom Badge A: Back Pressure Flow (Qp) -> points up through gap x=524 to reverse flow -->
+                            <g>
+                                <path id="arrow-Qp-bg" d="M 524 354 L 524 252" fill="none" stroke="#0f172a" stroke-width="4"/>
+                                <path id="arrow-Qp" d="M 524 354 L 524 252" fill="none" stroke="#fb7185" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrRose)"/>
+                                <circle id="dot-Qp" cx="524" cy="249" r="3" fill="#fb7185" stroke="#0f172a" stroke-width="1.2"/>
+                                <rect x="458" y="354" width="180" height="86" rx="8" fill="#4c0519" stroke="#f43f5e" stroke-width="1.4"/>
+                                <text x="470" y="374" font-size="9.5" font-weight="700" fill="#fda4af" letter-spacing="0.04em">BACK PRESSURE FLOW</text>
+                                <text id="svg-val-Qp" x="470" y="398" font-size="13.5" font-weight="800" fill="#ffffff">&larr; Qp = 0.00 L/min</text>
+                                <text id="svg-val-ratio" x="470" y="422" font-size="10.5" font-weight="600" fill="#fecdd3">Back-Flow Ratio: 0.0%</text>
+                            </g>
+
+                            <!-- Bottom Badge B: Die Shape Factor (Ks) -> dynamically points to center of die land -->
+                            <g>
+                                <path id="arrow-Ks-bg" d="M 744 354 L 744 318 L 780 318 L 780 236" fill="none" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+                                <path id="arrow-Ks" d="M 744 354 L 744 318 L 780 318 L 780 236" fill="none" stroke="#818cf8" stroke-width="1.6" stroke-dasharray="4,3" stroke-linejoin="round" marker-end="url(#arrIndigo)"/>
+                                <circle id="dot-Ks" cx="780" cy="233" r="3" fill="#818cf8" stroke="#0f172a" stroke-width="1.2"/>
+                                <rect x="654" y="354" width="180" height="86" rx="8" fill="#1e293b" stroke="#818cf8" stroke-width="1.4"/>
+                                <text x="666" y="374" font-size="9.5" font-weight="700" fill="#c7d2fe" letter-spacing="0.04em">DIE SHAPE FACTOR (Ks)</text>
+                                <text id="svg-val-Ks" x="666" y="398" font-size="13.5" font-weight="800" fill="#ffffff">Ks = 0.000 mm&sup3;</text>
+                                <text id="svg-val-die" x="666" y="422" font-size="10.5" font-weight="600" fill="#cbd5e1">Dd = 6.50 | Ld = 20.00</text>
+                            </g>
+
+                            <!-- Bottom Badge C: Equilibrium Melt Output & Die Swell -> dynamically points to swollen extrudate -->
+                            <g>
+                                <path id="arrow-Qop-bg" d="M 941 354 L 941 242" fill="none" stroke="#0f172a" stroke-width="4"/>
+                                <path id="arrow-Qop" d="M 941 354 L 941 242" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrEmerald)"/>
+                                <circle id="dot-Qop" cx="941" cy="239" r="3" fill="#34d399" stroke="#0f172a" stroke-width="1.2"/>
+                                <rect x="850" y="354" width="182" height="86" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+                                <text x="862" y="374" font-size="9.5" font-weight="700" fill="#a7f3d0" letter-spacing="0.04em">OUTPUT &amp; DIE SWELL</text>
+                                <text id="svg-val-Qop" x="862" y="398" font-size="14" font-weight="800" fill="#ffffff">Qop = 0.00 L/min</text>
+                                <text id="svg-val-Bs" x="862" y="422" font-size="10.5" font-weight="600" fill="#6ee7b7">Bs = 1.00 (De: 0.00 mm)</text>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+            </section>
+
+            <!-- CHARACTERISTIC CURVES CHART (CHART.JS) -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Screw &amp; Die Characteristic Curves</h2>
+                        <p class="text-xs text-slate-500">Intersection of the Screw Characteristic and Die Characteristic curves determines the Operating Point (P<sub>op</sub>, Q<sub>op</sub>).</p>
+                    </div>
+                    <div id="chartOpBadge" class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg tabular-nums">
+                        Operating Point: (0.00 MPa, 0.00 L/min)
+                    </div>
+                </div>
+                <div class="relative w-full h-72 sm:h-80 lg:h-96">
+                    <canvas id="characteristicChart"></canvas>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        (function () {
+            'use strict';
+
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+
+            /* =====================================================================
+             * 1. SINGLE SOURCE OF TRUTH: CENTRAL STATE, METADATA & US FORMATTER
+             * ===================================================================== */
+            const DEFAULTS = {
+                N: 60,
+                D: 75,
+                H: 6.0,
+                theta: 20,
+                L: 1.9,
+                eta: 100,
+                Dd: 6.5,
+                Ld: 20
+            };
+
+            const PARAM_META = {
+                N:     { label: 'Screw Speed (N)',          unit: 'rpm',       min: 10,   max: 200,  sliderStep: 1   },
+                D:     { label: 'Screw Diameter (D)',       unit: 'mm',        min: 20,   max: 150,  sliderStep: 1   },
+                H:     { label: 'Channel Depth (H)',        unit: 'mm',        min: 1.5,  max: 15.0, sliderStep: 0.1 },
+                theta: { label: 'Helix Angle (\u03B8)',     unit: 'deg',       min: 10,   max: 35,   sliderStep: 0.5 },
+                L:     { label: 'Barrel Length (L)',        unit: 'm',         min: 0.5,  max: 4.0,  sliderStep: 0.1 },
+                eta:   { label: 'Melt Viscosity (\u03B7)',  unit: 'Pa\u00B7s', min: 10,   max: 1000, sliderStep: 5   },
+                Dd:    { label: 'Die Opening (Dd)',         unit: 'mm',        min: 1.5,  max: 20.0, sliderStep: 0.1 },
+                Ld:    { label: 'Die Land Length (Ld)',     unit: 'mm',        min: 5,    max: 80,   sliderStep: 1   }
+            };
+
+            const TARGET_META = {
+                Qop:  { label: 'Melt Output (Qop)',        unit: 'L/min',    type: 'flow' },
+                Pop:  { label: 'Head Pressure (Pop)',      unit: 'MPa',      type: 'pressure' },
+                Qd:   { label: 'Drag Flow (Qd)',           unit: 'L/min',    type: 'flow' },
+                Pmax: { label: 'Max Head Pressure (Pmax)', unit: 'MPa',      type: 'pressure' },
+                Ks:   { label: 'Die Shape Factor (Ks)',    unit: 'mm\u00B3', type: 'ks' },
+                Bs:   { label: 'Die Swell Ratio (Bs)',     unit: '-',        type: 'swell' }
+            };
+
+            const PRECISION = {
+                flow: 2,
+                pressure: 2,
+                ks: 3,
+                swell: 2,
+                input: 2,
+                pct: 1
+            };
+
+            // Strict US locale formatter (dot decimal everywhere)
+            function fmt(value, type = 'flow') {
+                const decimals = PRECISION[type] !== undefined ? PRECISION[type] : 2;
+                if (!Number.isFinite(value)) return (0).toFixed(decimals);
+                return Number(value).toLocaleString('en-US', {
+                    minimumFractionDigits: decimals,
+                    maximumFractionDigits: decimals
+                });
+            }
+
+            // Plain US numeric string for text inputs (no thousands commas)
+            function fmtInput(value, decimals = 2) {
+                if (!Number.isFinite(value)) return (0).toFixed(decimals);
+                return Number(value).toFixed(decimals);
+            }
+
+            // Parse user input safely, normalizing commas to dots
+            function parseUSNumber(raw) {
+                if (typeof raw !== 'string') return NaN;
+                const cleaned = raw.trim().replace(/,/g, '.');
+                return parseFloat(cleaned);
+            }
+
+            function clamp(val, min, max) {
+                return Math.max(min, Math.min(max, val));
+            }
+
+            function svgEl(tag, attrs = {}) {
+                const el = document.createElementNS(SVG_NS, tag);
+                Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+                return el;
+            }
+
+            // Central high-precision state
+            const state = { ...DEFAULTS };
+
+            // Cached latest physics results & geometry metrics for smooth 60fps animation
+            let latestRes = null;
+            let geom = {
+                channelPx: 28,
+                pitchPx: 62,
+                dieHalfH: 18,
+                landLenPx: 40,
+                swellHalfH: 24
+            };
+
+            /* =====================================================================
+             * 2. EXACT SI PHYSICS ENGINE
+             * ===================================================================== */
+            function computePhysics(s) {
+                const Dm   = s.D / 1000;
+                const Hm   = s.H / 1000;
+                const Lm   = s.L;
+                const rad  = (s.theta * Math.PI) / 180;
+                const Nrps = s.N / 60;
+                const Ddm  = s.Dd / 1000;
+                const Ldm  = s.Ld / 1000;
+                const eta  = s.eta;
+
+                // Drag Flow (m^3/s -> L/min)
+                const Qd_m3s = 0.5 * Math.PI * Math.PI * Dm * Dm * Nrps * Hm * Math.sin(rad) * Math.cos(rad);
+                const Qd = Qd_m3s * 60000;
+
+                // Pressure Flow conductance B (m^3 / (Pa·s))
+                const B = (Math.PI * Dm * Math.pow(Hm, 3) * Math.pow(Math.sin(rad), 2)) / (12 * eta * Lm);
+
+                // Max Head Pressure (Pa -> MPa)
+                const Pmax_Pa = B > 0 ? (Qd_m3s / B) : 0;
+                const Pmax = Pmax_Pa / 1e6;
+
+                // Die Shape Factor Ks (m^3 for physics, mm^3 for display)
+                const Ks_m3 = (Math.PI * Math.pow(Ddm, 4)) / (128 * Ldm);
+                const Ks = (Math.PI * Math.pow(s.Dd, 4)) / (128 * s.Ld);
+
+                // Operating Head Pressure (Pa -> MPa)
+                const Pop_Pa = Qd_m3s / (B + Ks_m3 / eta);
+                const Pop = Pop_Pa / 1e6;
+
+                // Equilibrium Melt Output (m^3/s -> L/min)
+                const Qop_m3s = (Ks_m3 / eta) * Pop_Pa;
+                const Qop = Qop_m3s * 60000;
+
+                // Back Pressure Flow (L/min)
+                const Qp = Math.max(0, Qd - Qop);
+
+                // Dimensionless back-pressure ratio Qp / Qd
+                const backRatio = Qd > 0 ? (Qp / Qd) : 0;
+
+                // Die Swell Ratio Bs = De / Dd (empirical elastic recovery vs wall shear stress & Ld/Dd)
+                const tauW_MPa = (Pop * s.Dd) / (4 * s.Ld);
+                const ldRatio = s.Ld / s.Dd;
+                const Bs = 1.13 + 0.35 * (1 - Math.exp(-tauW_MPa / 0.12)) * Math.exp(-0.08 * ldRatio);
+                const De = Bs * s.Dd;
+
+                return { Qd, Qp, Qop, Pop, Pmax, Ks, backRatio, Bs, De };
+            }
+
+            /* =====================================================================
+             * 3. DOM ELEMENT CACHE
+             * ===================================================================== */
+            const txtInputs = {};
+            const rngInputs = {};
+            Object.keys(DEFAULTS).forEach((k) => {
+                txtInputs[k] = document.getElementById(`txt-${k}`);
+                rngInputs[k] = document.getElementById(`rng-${k}`);
+            });
+
+            const dom = {
+                // Mode Tabs & Goal Seek
+                tabForward:    document.getElementById('tabForward'),
+                tabGoalSeek:   document.getElementById('tabGoalSeek'),
+                panelForward:  document.getElementById('panelForward'),
+                panelGoalSeek: document.getElementById('panelGoalSeek'),
+                btnReset:      document.getElementById('btnReset'),
+                gsTargetVar:   document.getElementById('gsTargetVar'),
+                gsTargetVal:   document.getElementById('gsTargetVal'),
+                gsChangeVar:   document.getElementById('gsChangeVar'),
+                btnGoalSeek:   document.getElementById('btnGoalSeek'),
+                gsFeedback:    document.getElementById('gsFeedback'),
+
+                // KPI Cards & Chart Badge
+                cardPop:        document.getElementById('card-Pop'),
+                badgePopStatus: document.getElementById('badge-Pop-status'),
+                kpiQd:          document.getElementById('kpi-Qd'),
+                kpiQp:          document.getElementById('kpi-Qp'),
+                kpiQop:         document.getElementById('kpi-Qop'),
+                kpiBs:          document.getElementById('kpi-Bs'),
+                kpiDe:          document.getElementById('kpi-De'),
+                kpiPop:         document.getElementById('kpi-Pop'),
+                kpiPmax:        document.getElementById('kpi-Pmax'),
+                kpiKs:          document.getElementById('kpi-Ks'),
+                chartOpBadge:   document.getElementById('chartOpBadge'),
+
+                // Layer Toggles & SVG Layers
+                toggleDragFlow:           document.getElementById('toggleDragFlow'),
+                toggleBackPressure:       document.getElementById('toggleBackPressure'),
+                toggleVelocityProfile:    document.getElementById('toggleVelocityProfile'),
+                layerDragFlow:            document.getElementById('layerDragFlow'),
+                layerBackPressure:        document.getElementById('layerBackPressure'),
+                layerBackPressureChamber: document.getElementById('layerBackPressureChamber'),
+                layerVelocityProfile:     document.getElementById('layerVelocityProfile'),
+
+                // SVG Dynamic Geometry & Animation Groups
+                svgScrewCore:            document.getElementById('svgScrewCore'),
+                svgFlightsGroup:         document.getElementById('svgFlightsGroup'),
+                svgDieMelt:              document.getElementById('svgDieMelt'),
+                svgExtrudate:            document.getElementById('svgExtrudate'),
+                clipDiePoly:             document.getElementById('clipDiePoly'),
+                clipExtrudatePath:       document.getElementById('clipExtrudatePath'),
+                svgDieTop:               document.getElementById('svgDieTop'),
+                svgDieBot:               document.getElementById('svgDieBot'),
+                svgDieLandTop:           document.getElementById('svgDieLandTop'),
+                svgDieLandBot:           document.getElementById('svgDieLandBot'),
+                svgExtrudateLines:       document.getElementById('svgExtrudateLines'),
+                svgHopperPellets:        document.getElementById('svgHopperPellets'),
+                svgDragStreamlines:      document.getElementById('svgDragStreamlines'),
+                svgDragParticles:        document.getElementById('svgDragParticles'),
+                svgBackStreamlines:      document.getElementById('svgBackStreamlines'),
+                svgBackParticles:        document.getElementById('svgBackParticles'),
+                svgPressureWaves:        document.getElementById('svgPressureWaves'),
+                svgMeteringPressureGlow: document.getElementById('svgMeteringPressureGlow'),
+                glowStop0:               document.getElementById('glowStop0'),
+                glowStop1:               document.getElementById('glowStop1'),
+
+                // SVG Velocity Profile Paths
+                vpRegimeBadge: document.getElementById('vp-regime-badge'),
+                vpNetArea:     document.getElementById('vpNetArea'),
+                vpDragPath:    document.getElementById('vpDragPath'),
+                vpBackPath:    document.getElementById('vpBackPath'),
+                vpNetPath:     document.getElementById('vpNetPath'),
+
+                // SVG Text Labels
+                svgValN:      document.getElementById('svg-val-N'),
+                svgValQd:     document.getElementById('svg-val-Qd'),
+                svgValLD:     document.getElementById('svg-val-LD'),
+                svgValHtheta: document.getElementById('svg-val-Htheta'),
+                svgValPop:    document.getElementById('svg-val-Pop'),
+                svgValQp:     document.getElementById('svg-val-Qp'),
+                svgValRatio:  document.getElementById('svg-val-ratio'),
+                svgValKs:     document.getElementById('svg-val-Ks'),
+                svgValDie:    document.getElementById('svg-val-die'),
+                svgValQop:    document.getElementById('svg-val-Qop'),
+                svgValBs:     document.getElementById('svg-val-Bs'),
+
+                // Dynamic Leader Arrows & Target Dots
+                arrowPop:   document.getElementById('arrow-Pop'),
+                dotPop:     document.getElementById('dot-Pop'),
+                boxPop:     document.getElementById('box-Pop'),
+                lblPop:     document.getElementById('lbl-Pop'),
+                arrowQdBg:  document.getElementById('arrow-Qd-bg'),
+                arrowQd:    document.getElementById('arrow-Qd'),
+                dotQd:      document.getElementById('dot-Qd'),
+                arrowHBg:   document.getElementById('arrow-H-bg'),
+                arrowH:     document.getElementById('arrow-H'),
+                dotH:       document.getElementById('dot-H'),
+                arrowQpBg:  document.getElementById('arrow-Qp-bg'),
+                arrowQp:    document.getElementById('arrow-Qp'),
+                dotQp:      document.getElementById('dot-Qp'),
+                arrowKsBg:  document.getElementById('arrow-Ks-bg'),
+                arrowKs:    document.getElementById('arrow-Ks'),
+                dotKs:      document.getElementById('dot-Ks'),
+                arrowQopBg: document.getElementById('arrow-Qop-bg'),
+                arrowQop:   document.getElementById('arrow-Qop'),
+                dotQop:     document.getElementById('dot-Qop')
+            };
+
+            /* =====================================================================
+             * 4. CHART.JS CHARACTERISTIC CURVES
+             * ===================================================================== */
+            let chartInstance = null;
+
+            function initChart() {
+                const ctx = document.getElementById('characteristicChart').getContext('2d');
+                chartInstance = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'Screw Characteristic (Q = Qd - B·P)',
+                                data: [],
+                                showLine: true,
+                                borderColor: '#0284c7',
+                                backgroundColor: 'rgba(2, 132, 199, 0.12)',
+                                borderWidth: 2.5,
+                                pointRadius: 4,
+                                pointBackgroundColor: '#0284c7',
+                                tension: 0
+                            },
+                            {
+                                label: 'Die Characteristic (Q = (Ks / η)·P)',
+                                data: [],
+                                showLine: true,
+                                borderColor: '#e11d48',
+                                backgroundColor: 'rgba(225, 29, 72, 0.12)',
+                                borderWidth: 2.5,
+                                pointRadius: 0,
+                                tension: 0
+                            },
+                            {
+                                label: 'Operating Point (Pop, Qop)',
+                                data: [],
+                                showLine: false,
+                                pointRadius: 7,
+                                pointHoverRadius: 9,
+                                backgroundColor: '#10b981',
+                                borderColor: '#065f46',
+                                borderWidth: 2.5
+                            },
+                            {
+                                label: 'Operating Drop Lines',
+                                data: [],
+                                showLine: true,
+                                borderColor: '#10b981',
+                                borderWidth: 1.5,
+                                borderDash: [5, 4],
+                                pointRadius: 0,
+                                tension: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        locale: 'en-US',
+                        animation: false,
+                        interaction: {
+                            mode: 'nearest',
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    usePointStyle: true,
+                                    boxWidth: 10,
+                                    font: { family: 'Inter', size: 12, weight: '600' },
+                                    filter: (item) => item.text !== 'Operating Drop Lines'
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: '#0f172a',
+                                titleFont: { family: 'Inter', size: 12, weight: '700' },
+                                bodyFont: { family: 'Inter', size: 12 },
+                                padding: 10,
+                                cornerRadius: 8,
+                                callbacks: {
+                                    label: (context) => {
+                                        if (context.dataset.label === 'Operating Drop Lines') return null;
+                                        const px = fmt(context.parsed.x, 'pressure');
+                                        const qy = fmt(context.parsed.y, 'flow');
+                                        return `${context.dataset.label}: P = ${px} MPa, Q = ${qy} L/min`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                min: 0,
+                                title: {
+                                    display: true,
+                                    text: 'Head Pressure P (MPa)',
+                                    font: { family: 'Inter', size: 12, weight: '700' },
+                                    color: '#334155'
+                                },
+                                grid: { color: '#e2e8f0' },
+                                ticks: {
+                                    color: '#475569',
+                                    callback: (val) => fmt(val, 'pressure')
+                                }
+                            },
+                            y: {
+                                type: 'linear',
+                                min: 0,
+                                title: {
+                                    display: true,
+                                    text: 'Melt Flow Rate Q (L/min)',
+                                    font: { family: 'Inter', size: 12, weight: '700' },
+                                    color: '#334155'
+                                },
+                                grid: { color: '#e2e8f0' },
+                                ticks: {
+                                    color: '#475569',
+                                    callback: (val) => fmt(val, 'flow')
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function updateChart(res) {
+                if (!chartInstance) return;
+
+                const pLevel = getPressureLevel(res);
+                const opFill   = pLevel === 'high' ? '#ef4444' : (pLevel === 'elevated' ? '#f59e0b' : '#10b981');
+                const opBorder = pLevel === 'high' ? '#991b1b' : (pLevel === 'elevated' ? '#92400e' : '#065f46');
+
+                const maxP = Math.max(res.Pmax * 1.15, res.Pop * 1.35, 1);
+                const maxQ = Math.max(res.Qd * 1.18, res.Qop * 1.35, 0.5);
+
+                // Die slope: Q = (Qop / Pop) * P
+                const dieSlope = res.Pop > 1e-9 ? (res.Qop / res.Pop) : 0;
+                const dieEndP = dieSlope > 0 ? Math.min(maxP, maxQ / dieSlope) : maxP;
+                const dieEndQ = dieSlope * dieEndP;
+
+                chartInstance.data.datasets[0].data = [
+                    { x: 0, y: res.Qd },
+                    { x: res.Pmax, y: 0 }
+                ];
+                chartInstance.data.datasets[1].data = [
+                    { x: 0, y: 0 },
+                    { x: dieEndP, y: dieEndQ }
+                ];
+                chartInstance.data.datasets[2].backgroundColor = opFill;
+                chartInstance.data.datasets[2].borderColor = opBorder;
+                chartInstance.data.datasets[2].data = [
+                    { x: res.Pop, y: res.Qop }
+                ];
+                chartInstance.data.datasets[3].borderColor = opFill;
+                chartInstance.data.datasets[3].data = [
+                    { x: res.Pop, y: 0 },
+                    { x: res.Pop, y: res.Qop },
+                    { x: 0, y: res.Qop }
+                ];
+
+                chartInstance.options.scales.x.suggestedMax = maxP;
+                chartInstance.options.scales.y.suggestedMax = maxQ;
+                chartInstance.update('none');
+            }
+
+            /* =====================================================================
+             * 5. LIVE CHANNEL VELOCITY PROFILE RENDERER
+             * ===================================================================== */
+            function updateVelocityProfile(res) {
+                const yTop = 38;       // Moving barrel wall (y = H)
+                const yBot = 104;      // Stationary screw root (y = 0)
+                const xZero = 160;     // Zero-velocity vertical axis
+                const vMaxPx = 195;    // Pixel width for dimensionless drag velocity Vz = 1.0
+
+                // Analytical dimensionless velocity profile in screw channel:
+                // v_drag(u) = u                          (linear, 0 at root -> 1 at barrel)
+                // v_back(u) = -3 * r * u * (1 - u)       (parabolic reverse flow, where r = Qp / Qd)
+                // v_net(u)  = u - 3 * r * u * (1 - u)
+                const r = clamp(res.backRatio, 0, 1.0);
+                const steps = 28;
+
+                let dragD = '';
+                let backD = '';
+                let netD = '';
+                let areaD = `M ${xZero} ${yBot}`;
+
+                for (let i = 0; i <= steps; i++) {
+                    const u = i / steps; // 0 at screw root -> 1 at barrel wall
+                    const py = yBot - u * (yBot - yTop);
+
+                    const vDrag = u;
+                    const vBack = -3 * r * u * (1 - u);
+                    const vNet  = vDrag + vBack;
+
+                    const xDrag = xZero + vDrag * vMaxPx;
+                    const xBack = clamp(xZero + vBack * vMaxPx, 24, 396);
+                    const xNet  = clamp(xZero + vNet * vMaxPx, 24, 396);
+
+                    const cmd = i === 0 ? 'M' : 'L';
+                    dragD += `${cmd} ${xDrag.toFixed(1)} ${py.toFixed(1)} `;
+                    backD += `${cmd} ${xBack.toFixed(1)} ${py.toFixed(1)} `;
+                    netD  += `${cmd} ${xNet.toFixed(1)} ${py.toFixed(1)} `;
+                    areaD += ` L ${xNet.toFixed(1)} ${py.toFixed(1)}`;
+                }
+                areaD += ` L ${xZero} ${yTop} Z`;
+
+                dom.vpDragPath.setAttribute('d', dragD.trim());
+                dom.vpBackPath.setAttribute('d', backD.trim());
+                dom.vpNetPath.setAttribute('d', netD.trim());
+                dom.vpNetArea.setAttribute('d', areaD);
+
+                // Local reverse flow occurs near screw root whenever r = Qp / Qd > 1/3
+                if (r > 1 / 3 + 0.005) {
+                    dom.vpRegimeBadge.textContent = 'Local Reverse Flow (Qp/Qd > 33.3%)';
+                    dom.vpRegimeBadge.setAttribute('fill', '#fb7185');
+                    dom.vpNetArea.setAttribute('fill', '#f43f5e');
+                } else {
+                    dom.vpRegimeBadge.textContent = 'Forward Flow';
+                    dom.vpRegimeBadge.setAttribute('fill', '#34d399');
+                    dom.vpNetArea.setAttribute('fill', '#10b981');
+                }
+            }
+
+            /* =====================================================================
+             * 6. SVG GEOMETRY BUILDER & 60FPS FLOW ANIMATION ENGINE
+             * ===================================================================== */
+            let animPhase = {
+                flight: 0,
+                drag: 0,
+                back: 0,
+                wave: 0,
+                extrudate: 0,
+                hopper: 0
+            };
+
+            function rebuildSvgGeometry(res) {
+                const centerY = 215;
+                const barrelTop = 165;
+                const barrelBot = 265;
+                const barrelHalf = 50;
+
+                // Channel depth mapped visually from H/D ratio
+                const hdRatio = clamp(state.H / state.D, 0.04, 0.30);
+                const channelPx = clamp(12 + hdRatio * 110, 14, 34);
+                const coreHalf = barrelHalf - channelPx;
+
+                // Helix pitch mapped from theta
+                const pitchPx = clamp(36 + ((state.theta - 10) / 25) * 44, 36, 82);
+
+                // Die opening & die land length
+                const dieHalfH = clamp(6 + ((state.Dd - 1.5) / 18.5) * 26, 6, 32);
+                const landLenPx = clamp(24 + ((state.Ld - 5) / 75) * 44, 24, 68);
+                const dieLandEndX = 760 + landLenPx;
+
+                // Die swell extrudate half-height driven directly by Bs = De / Dd
+                const swellHalfH = clamp(dieHalfH * res.Bs, dieHalfH + 1.5, 44);
+
+                geom = { channelPx, pitchPx, dieHalfH, landLenPx, swellHalfH };
+
+                // 1. Update Screw Core
+                dom.svgScrewCore.setAttribute('y', (centerY - coreHalf).toFixed(1));
+                dom.svgScrewCore.setAttribute('height', (coreHalf * 2).toFixed(1));
+
+                // 2. Update Die Head, Die Land, Die Melt, and Swollen Extrudate
+                const dieTopY = centerY - dieHalfH;
+                const dieBotY = centerY + dieHalfH;
+                const swellTopY = centerY - swellHalfH;
+                const swellBotY = centerY + swellHalfH;
+
+                dom.svgDieMelt.setAttribute('points', `665,${barrelTop} 760,${dieTopY} 760,${dieBotY} 665,${barrelBot}`);
+                dom.clipDiePoly.setAttribute('points', `645,${barrelTop} 760,${dieTopY} 760,${dieBotY} 645,${barrelBot}`);
+
+                dom.svgDieTop.setAttribute('points', `665,147 682,147 760,${Math.max(147, dieTopY - 18)} 760,${dieTopY} 665,${barrelTop}`);
+                dom.svgDieBot.setAttribute('points', `665,283 682,283 760,${Math.min(283, dieBotY + 18)} 760,${dieBotY} 665,${barrelBot}`);
+
+                dom.svgDieLandTop.setAttribute('x', '760');
+                dom.svgDieLandTop.setAttribute('y', '147');
+                dom.svgDieLandTop.setAttribute('width', landLenPx.toFixed(1));
+                dom.svgDieLandTop.setAttribute('height', (dieTopY - 147).toFixed(1));
+
+                dom.svgDieLandBot.setAttribute('x', '760');
+                dom.svgDieLandBot.setAttribute('y', dieBotY.toFixed(1));
+                dom.svgDieLandBot.setAttribute('width', landLenPx.toFixed(1));
+                dom.svgDieLandBot.setAttribute('height', (283 - dieBotY).toFixed(1));
+
+                const swellCtrlX = dieLandEndX + 26;
+                const swellFlatX = dieLandEndX + 62;
+                const extrudatePath =
+                    `M 760 ${dieTopY.toFixed(1)} L ${dieLandEndX.toFixed(1)} ${dieTopY.toFixed(1)} ` +
+                    `Q ${swellCtrlX.toFixed(1)} ${swellTopY.toFixed(1)} ${swellFlatX.toFixed(1)} ${swellTopY.toFixed(1)} ` +
+                    `L 1024 ${swellTopY.toFixed(1)} L 1024 ${swellBotY.toFixed(1)} ` +
+                    `L ${swellFlatX.toFixed(1)} ${swellBotY.toFixed(1)} ` +
+                    `Q ${swellCtrlX.toFixed(1)} ${swellBotY.toFixed(1)} ${dieLandEndX.toFixed(1)} ${dieBotY.toFixed(1)} ` +
+                    `L 760 ${dieBotY.toFixed(1)} Z`;
+                dom.svgExtrudate.setAttribute('d', extrudatePath);
+                dom.clipExtrudatePath.setAttribute('d', extrudatePath);
+
+                // 3. Update Dynamic Pressure Glow Intensity
+                const pNorm = clamp(res.Pop / 40, 0.12, 1.0);
+                dom.glowStop0.setAttribute('stop-opacity', (0.35 + pNorm * 0.6).toFixed(2));
+                dom.glowStop1.setAttribute('stop-opacity', (0.15 + pNorm * 0.45).toFixed(2));
+                dom.svgMeteringPressureGlow.setAttribute('opacity', (0.2 + res.backRatio * 0.65).toFixed(2));
+
+                // 4. Dynamically route leader arrows to exact physical targets
+                const upperDragY = barrelTop + channelPx * 0.38;
+                const channelMidY = barrelTop + channelPx * 0.52;
+                const lowerBackY = barrelBot - channelPx * 0.40;
+                const dieLandCenterX = 760 + landLenPx * 0.5;
+                const extrudateTargetX = Math.max(941, swellFlatX + 20);
+
+                // Drag Flow arrow -> upper drag streamline at x=314
+                const qdPath = `M 222 72 L 222 108 L 314 108 L 314 ${(upperDragY - 3).toFixed(1)}`;
+                dom.arrowQdBg.setAttribute('d', qdPath);
+                dom.arrowQd.setAttribute('d', qdPath);
+                dom.dotQd.setAttribute('cy', upperDragY.toFixed(1));
+
+                // Channel & Helix arrow -> upper screw channel at x=524
+                const hPath = `M 524 72 L 524 ${(channelMidY - 3).toFixed(1)}`;
+                dom.arrowHBg.setAttribute('d', hPath);
+                dom.arrowH.setAttribute('d', hPath);
+                dom.dotH.setAttribute('cy', channelMidY.toFixed(1));
+
+                // Back Pressure arrow -> lower metering channel reverse streamline at x=524
+                const qpPath = `M 524 354 L 524 ${(lowerBackY + 3).toFixed(1)}`;
+                dom.arrowQpBg.setAttribute('d', qpPath);
+                dom.arrowQp.setAttribute('d', qpPath);
+                dom.dotQp.setAttribute('cy', lowerBackY.toFixed(1));
+
+                // Die Shape Factor arrow -> center of die land
+                const ksPath = `M 744 354 L 744 318 L ${dieLandCenterX.toFixed(1)} 318 L ${dieLandCenterX.toFixed(1)} ${(dieBotY + 3).toFixed(1)}`;
+                dom.arrowKsBg.setAttribute('d', ksPath);
+                dom.arrowKs.setAttribute('d', ksPath);
+                dom.dotKs.setAttribute('cx', dieLandCenterX.toFixed(1));
+                dom.dotKs.setAttribute('cy', dieBotY.toFixed(1));
+
+                // Output & Die Swell arrow -> bottom edge of swollen extrudate
+                const qopPath = `M 941 354 L 941 ${(swellBotY + 4).toFixed(1)}`;
+                dom.arrowQopBg.setAttribute('d', qopPath);
+                dom.arrowQop.setAttribute('d', qopPath);
+                dom.dotQop.setAttribute('cx', '941');
+                dom.dotQop.setAttribute('cy', swellBotY.toFixed(1));
+
+                // 5. Rebuild static streamline tracks
+                buildFlowLayers(res);
+            }
+
+            function buildFlowLayers(res) {
+                const barrelTop = 165;
+                const barrelBot = 265;
+                const ch = geom.channelPx;
+
+                // Drag Flow streamlines (upper & lower wall-adjacent forward bands)
+                dom.svgDragStreamlines.innerHTML = '';
+                const dragThickness = clamp(1.2 + (res.Qd / 12) * 2.2, 1.2, 3.6);
+                const dragYCoords = [
+                    barrelTop + ch * 0.28,
+                    barrelTop + ch * 0.52,
+                    barrelBot - ch * 0.28
+                ];
+                dragYCoords.forEach((y, idx) => {
+                    const line = svgEl('line', {
+                        x1: 122,
+                        y1: y.toFixed(1),
+                        x2: 642,
+                        y2: y.toFixed(1),
+                        stroke: '#38bdf8',
+                        'stroke-width': (idx === 0 ? dragThickness : dragThickness * 0.8).toFixed(2),
+                        'stroke-dasharray': '18, 12',
+                        opacity: idx === 0 ? '0.9' : '0.6',
+                        class: 'drag-stream-line'
+                    });
+                    dom.svgDragStreamlines.appendChild(line);
+                });
+
+                // Back Pressure reverse streamlines (penetrate deeper from die head as Qp/Qd increases)
+                dom.svgBackStreamlines.innerHTML = '';
+                const r = clamp(res.backRatio, 0, 1);
+                if (r > 0.01) {
+                    const penLen = clamp(120 + r * 380, 120, 500);
+                    const startX = 642;
+                    const endX = Math.max(130, startX - penLen);
+                    const backThick = clamp(1.1 + r * 2.6, 1.1, 3.8);
+                    const backYCoords = [
+                        barrelBot - ch * 0.48,
+                        barrelTop + ch * 0.78
+                    ];
+                    backYCoords.forEach((y, idx) => {
+                        const line = svgEl('line', {
+                            x1: startX,
+                            y1: y.toFixed(1),
+                            x2: endX.toFixed(1),
+                            y2: y.toFixed(1),
+                            stroke: '#fb7185',
+                            'stroke-width': (idx === 0 ? backThick : backThick * 0.8).toFixed(2),
+                            'stroke-dasharray': '14, 12',
+                            opacity: (0.35 + r * 0.6).toFixed(2),
+                            class: 'back-stream-line'
+                        });
+                        dom.svgBackStreamlines.appendChild(line);
+                    });
+                }
+
+                // Extrudate flow streaks
+                dom.svgExtrudateLines.innerHTML = '';
+                const centerY = 215;
+                [-0.45, 0, 0.45].forEach((f) => {
+                    const y = centerY + f * geom.dieHalfH;
+                    dom.svgExtrudateLines.appendChild(svgEl('line', {
+                        x1: 760,
+                        y1: y.toFixed(1),
+                        x2: 1024,
+                        y2: y.toFixed(1),
+                        stroke: '#e0f2fe',
+                        'stroke-width': '1.6',
+                        'stroke-dasharray': '16, 14',
+                        opacity: '0.75',
+                        class: 'extrudate-stream-line'
+                    }));
+                });
+            }
+
+            let lastTime = performance.now();
+
+            function animateFrame(now) {
+                const dt = Math.min((now - lastTime) / 1000, 0.05);
+                lastTime = now;
+
+                if (latestRes) {
+                    const res = latestRes;
+                    const barrelTop = 165;
+                    const barrelBot = 265;
+                    const ch = geom.channelPx;
+                    const pitch = geom.pitchPx;
+
+                    // Advance animation phases proportionally to physical velocities
+                    const screwSpeedPx = (state.N / 60) * pitch * 0.55;
+                    animPhase.flight = (animPhase.flight + screwSpeedPx * dt) % pitch;
+
+                    const dragSpeedPx = clamp(24 + res.Qd * 18, 18, 220);
+                    animPhase.drag = (animPhase.drag + dragSpeedPx * dt) % 10000;
+
+                    const backSpeedPx = clamp(18 + res.Qp * 22, 12, 200);
+                    animPhase.back = (animPhase.back + backSpeedPx * dt) % 10000;
+
+                    animPhase.wave = (animPhase.wave + (0.65 + res.backRatio * 1.4) * dt) % 1;
+
+                    const extSpeedPx = clamp(26 + res.Qop * 24, 16, 240);
+                    animPhase.extrudate = (animPhase.extrudate + extSpeedPx * dt) % 10000;
+
+                    animPhase.hopper = (animPhase.hopper + (14 + state.N * 0.35) * dt) % 52;
+
+                    // 1. Render Moving Helical Screw Flights
+                    const flightW = Math.max(7, pitch * 0.16);
+                    const slant = pitch * 0.24;
+                    let flightsMarkup = '';
+                    for (let x = 115 - pitch + animPhase.flight; x < 650 + pitch; x += pitch) {
+                        const x1 = x.toFixed(1);
+                        const x2 = (x + flightW).toFixed(1);
+                        const x3 = (x + flightW - slant).toFixed(1);
+                        const x4 = (x - slant).toFixed(1);
+                        flightsMarkup += `<polygon points="${x1},${barrelTop} ${x2},${barrelTop} ${x3},${barrelBot} ${x4},${barrelBot}" fill="url(#flightGrad)" stroke="#0f172a" stroke-width="1"/>`;
+                    }
+                    dom.svgFlightsGroup.innerHTML = flightsMarkup;
+
+                    // 2. Animate Hopper Pellets
+                    let pelletsMarkup = '';
+                    const pelletCols = [146, 156, 166, 175];
+                    for (let i = 0; i < 8; i++) {
+                        const col = pelletCols[i % pelletCols.length];
+                        const py = 100 + ((animPhase.hopper + i * 6.5) % 52);
+                        const spread = py < 120 ? ((120 - py) / 22) * 14 : 0;
+                        const px = col + (i % 2 === 0 ? -spread * 0.35 : spread * 0.35);
+                        pelletsMarkup += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.7" fill="#bae6fd" opacity="0.85"/>`;
+                    }
+                    dom.svgHopperPellets.innerHTML = pelletsMarkup;
+
+                    // 3. Animate Drag Flow Streamlines & Particles
+                    if (dom.toggleDragFlow.checked) {
+                        const dragOffset = -(animPhase.drag % 30);
+                        const dragLines = dom.svgDragStreamlines.querySelectorAll('.drag-stream-line');
+                        dragLines.forEach((l) => l.setAttribute('stroke-dashoffset', dragOffset.toFixed(1)));
+
+                        let dragPartMarkup = '';
+                        const count = 9;
+                        const span = 515;
+                        const yUpper = barrelTop + ch * 0.28;
+                        const yLower = barrelBot - ch * 0.28;
+                        for (let i = 0; i < count; i++) {
+                            const px = 122 + ((animPhase.drag * 1.15 + (i * span) / count) % span);
+                            const py = i % 2 === 0 ? yUpper : yLower;
+                            dragPartMarkup += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.8" fill="#7dd3fc"/>`;
+                            dragPartMarkup += `<path d="M ${(px - 5).toFixed(1)} ${(py - 3).toFixed(1)} L ${px.toFixed(1)} ${py.toFixed(1)} L ${(px - 5).toFixed(1)} ${(py + 3).toFixed(1)}" fill="none" stroke="#e0f2fe" stroke-width="1.3"/>`;
+                        }
+                        dom.svgDragParticles.innerHTML = dragPartMarkup;
+                    }
+
+                    // 4. Animate Back Pressure Reverse Streamlines, Particles & Pulsing Waves
+                    if (dom.toggleBackPressure.checked) {
+                        const r = clamp(res.backRatio, 0, 1);
+                        const backOffset = -(animPhase.back % 26);
+                        const backLines = dom.svgBackStreamlines.querySelectorAll('.back-stream-line');
+                        backLines.forEach((l) => l.setAttribute('stroke-dashoffset', backOffset.toFixed(1)));
+
+                        let backPartMarkup = '';
+                        if (r > 0.01) {
+                            const penLen = clamp(120 + r * 380, 120, 500);
+                            const count = Math.max(2, Math.round(2 + r * 6));
+                            const yBack = barrelBot - ch * 0.48;
+                            for (let i = 0; i < count; i++) {
+                                const dist = (animPhase.back * 1.1 + (i * penLen) / count) % penLen;
+                                const px = 640 - dist;
+                                const fade = clamp(1 - dist / penLen, 0.15, 0.95);
+                                backPartMarkup += `<circle cx="${px.toFixed(1)}" cy="${yBack.toFixed(1)}" r="2.7" fill="#fda4af" opacity="${fade.toFixed(2)}"/>`;
+                                backPartMarkup += `<path d="M ${(px + 5).toFixed(1)} ${(yBack - 3).toFixed(1)} L ${px.toFixed(1)} ${yBack.toFixed(1)} L ${(px + 5).toFixed(1)} ${(yBack + 3).toFixed(1)}" fill="none" stroke="#ffe4e6" stroke-width="1.3" opacity="${fade.toFixed(2)}"/>`;
+                            }
+                        }
+                        dom.svgBackParticles.innerHTML = backPartMarkup;
+
+                        // Pulsing pressure wave arcs radiating backward from breaker plate
+                        let wavesMarkup = '';
+                        const pLevel = getPressureLevel(res);
+                        const waveColor = pLevel === 'high' ? '#ef4444' : (pLevel === 'elevated' ? '#f59e0b' : '#fb7185');
+                        for (let w = 0; w < 3; w++) {
+                            const wp = (animPhase.wave + w / 3) % 1;
+                            const rad = 18 + wp * 135;
+                            const op = (1 - wp) * clamp(0.2 + r * 0.7, 0.15, 0.85);
+                            const cx = 646;
+                            const cy = 215;
+                            const xArc = cx - rad;
+                            wavesMarkup += `<path d="M ${cx} ${(cy - rad * 0.72).toFixed(1)} Q ${xArc.toFixed(1)} ${cy} ${cx} ${(cy + rad * 0.72).toFixed(1)}" fill="none" stroke="${waveColor}" stroke-width="2" opacity="${op.toFixed(2)}"/>`;
+                        }
+                        dom.svgPressureWaves.innerHTML = wavesMarkup;
+                    }
+
+                    // 5. Animate Extrudate Flow Lines
+                    const extOffset = -(animPhase.extrudate % 30);
+                    const extLines = dom.svgExtrudateLines.querySelectorAll('.extrudate-stream-line');
+                    extLines.forEach((l) => l.setAttribute('stroke-dashoffset', extOffset.toFixed(1)));
+                }
+
+                requestAnimationFrame(animateFrame);
+            }
+
+            /* =====================================================================
+             * 7. UNIFIED RENDER PIPELINE (SINGLE SOURCE OF TRUTH)
+             * ===================================================================== */
+            function getPressureLevel(res) {
+                const ratio = res.Pmax > 1e-9 ? (res.Pop / res.Pmax) : 0;
+                if (res.Pop >= 30 || ratio >= 0.85) return 'high';
+                if (res.Pop >= 15 || ratio >= 0.70) return 'elevated';
+                return 'normal';
+            }
+
+            function updatePressureAlertVisuals(res) {
+                const level = getPressureLevel(res);
+
+                // Reset dynamic classes on KPI card, KPI value, status badge, and chart badge
+                dom.cardPop.classList.remove(
+                    'bg-white', 'border-slate-200', 'border-l-indigo-500',
+                    'bg-amber-50/60', 'border-amber-300', 'border-l-amber-500',
+                    'bg-red-50/80', 'border-red-300', 'border-l-red-600'
+                );
+                dom.kpiPop.classList.remove('text-indigo-700', 'text-amber-600', 'text-red-600');
+                dom.badgePopStatus.classList.remove(
+                    'hidden',
+                    'bg-amber-100', 'text-amber-800', 'border-amber-300',
+                    'bg-red-100', 'text-red-700', 'border-red-300'
+                );
+                dom.chartOpBadge.classList.remove(
+                    'text-emerald-800', 'bg-emerald-50', 'border-emerald-200',
+                    'text-amber-800', 'bg-amber-50', 'border-amber-300',
+                    'text-red-800', 'bg-red-50', 'border-red-300'
+                );
+
+                if (level === 'high') {
+                    dom.cardPop.classList.add('bg-red-50/80', 'border-red-300', 'border-l-red-600');
+                    dom.kpiPop.classList.add('text-red-600');
+                    dom.badgePopStatus.textContent = 'High Pressure';
+                    dom.badgePopStatus.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
+                    dom.chartOpBadge.classList.add('text-red-800', 'bg-red-50', 'border-red-300');
+
+                    dom.boxPop.setAttribute('fill', '#450a0a');
+                    dom.boxPop.setAttribute('stroke', '#ef4444');
+                    dom.boxPop.setAttribute('stroke-width', '2');
+                    dom.lblPop.setAttribute('fill', '#fca5a5');
+                    dom.lblPop.textContent = 'HEAD PRESSURE \u2014 HIGH';
+                    dom.arrowPop.setAttribute('stroke', '#ef4444');
+                    dom.arrowPop.setAttribute('marker-end', 'url(#arrRed)');
+                    dom.dotPop.setAttribute('fill', '#ef4444');
+                    dom.glowStop0.setAttribute('stop-color', '#dc2626');
+                    dom.glowStop1.setAttribute('stop-color', '#ef4444');
+                } else if (level === 'elevated') {
+                    dom.cardPop.classList.add('bg-amber-50/60', 'border-amber-300', 'border-l-amber-500');
+                    dom.kpiPop.classList.add('text-amber-600');
+                    dom.badgePopStatus.textContent = 'Elevated';
+                    dom.badgePopStatus.classList.add('bg-amber-100', 'text-amber-800', 'border-amber-300');
+                    dom.chartOpBadge.classList.add('text-amber-800', 'bg-amber-50', 'border-amber-300');
+
+                    dom.boxPop.setAttribute('fill', '#451a03');
+                    dom.boxPop.setAttribute('stroke', '#f59e0b');
+                    dom.boxPop.setAttribute('stroke-width', '1.6');
+                    dom.lblPop.setAttribute('fill', '#fde68a');
+                    dom.lblPop.textContent = 'HEAD PRESSURE \u2014 ELEVATED';
+                    dom.arrowPop.setAttribute('stroke', '#f59e0b');
+                    dom.arrowPop.setAttribute('marker-end', 'url(#arrAmber)');
+                    dom.dotPop.setAttribute('fill', '#f59e0b');
+                    dom.glowStop0.setAttribute('stop-color', '#ea580c');
+                    dom.glowStop1.setAttribute('stop-color', '#fb923c');
+                } else {
+                    dom.cardPop.classList.add('bg-white', 'border-slate-200', 'border-l-indigo-500');
+                    dom.kpiPop.classList.add('text-indigo-700');
+                    dom.badgePopStatus.classList.add('hidden');
+                    dom.chartOpBadge.classList.add('text-emerald-800', 'bg-emerald-50', 'border-emerald-200');
+
+                    dom.boxPop.setAttribute('fill', '#1e1b4b');
+                    dom.boxPop.setAttribute('stroke', '#818cf8');
+                    dom.boxPop.setAttribute('stroke-width', '1.4');
+                    dom.lblPop.setAttribute('fill', '#c7d2fe');
+                    dom.lblPop.textContent = 'HEAD PRESSURE AT DIE ENTRY';
+                    dom.arrowPop.setAttribute('stroke', '#818cf8');
+                    dom.arrowPop.setAttribute('marker-end', 'url(#arrIndigo)');
+                    dom.dotPop.setAttribute('fill', '#818cf8');
+                    dom.glowStop0.setAttribute('stop-color', '#f43f5e');
+                    dom.glowStop1.setAttribute('stop-color', '#fb923c');
+                }
+            }
+
+            function syncSidebarInputs(skipKey = null) {
+                Object.keys(DEFAULTS).forEach((k) => {
+                    if (k !== skipKey && txtInputs[k]) {
+                        txtInputs[k].value = fmtInput(state[k], PRECISION.input);
+                    }
+                    if (rngInputs[k]) {
+                        rngInputs[k].value = clamp(state[k], PARAM_META[k].min, PARAM_META[k].max);
+                    }
+                });
+            }
+
+            function renderAll(skipTextKey = null) {
+                syncSidebarInputs(skipTextKey);
+
+                const res = computePhysics(state);
+                latestRes = res;
+
+                // Format each physical quantity ONCE (Single Source of Truth)
+                const strQd    = fmt(res.Qd, 'flow');
+                const strQp    = fmt(res.Qp, 'flow');
+                const strQop   = fmt(res.Qop, 'flow');
+                const strPop   = fmt(res.Pop, 'pressure');
+                const strPmax  = fmt(res.Pmax, 'pressure');
+                const strKs    = fmt(res.Ks, 'ks');
+                const strBs    = fmt(res.Bs, 'swell');
+                const strDe    = fmt(res.De, 'input');
+                const strRatio = fmt(res.backRatio * 100, 'pct');
+
+                // Update KPI Cards
+                dom.kpiQop.textContent  = strQop;
+                dom.kpiQd.textContent   = strQd;
+                dom.kpiQp.textContent   = strQp;
+                dom.kpiPop.textContent  = strPop;
+                dom.kpiPmax.textContent = strPmax;
+                dom.kpiBs.textContent   = strBs;
+                dom.kpiDe.textContent   = strDe;
+                dom.kpiKs.textContent   = strKs;
+
+                // Update Chart Header Badge
+                dom.chartOpBadge.textContent = `Operating Point: (${strPop} MPa, ${strQop} L/min)`;
+
+                // Update SVG Callout Labels
+                dom.svgValN.textContent      = `N = ${fmt(state.N, 'input')} rpm`;
+                dom.svgValQd.textContent     = `Qd = ${strQd} L/min \u2192`;
+                dom.svgValLD.textContent     = `L = ${fmt(state.L, 'input')} m | D = ${fmt(state.D, 'input')} mm`;
+                dom.svgValHtheta.textContent = `H = ${fmt(state.H, 'input')} mm | \u03B8 = ${fmt(state.theta, 'input')}\u00B0`;
+                dom.svgValPop.textContent    = `Pop = ${strPop} MPa (Max: ${strPmax})`;
+                dom.svgValQp.textContent     = `\u2190 Qp = ${strQp} L/min`;
+                dom.svgValRatio.textContent  = `Back-Flow Ratio: ${strRatio}%`;
+                dom.svgValKs.textContent     = `Ks = ${strKs} mm\u00B3`;
+                dom.svgValDie.textContent    = `Dd = ${fmt(state.Dd, 'input')} | Ld = ${fmt(state.Ld, 'input')}`;
+                dom.svgValQop.textContent    = `Qop = ${strQop} L/min`;
+                dom.svgValBs.textContent     = `Bs = ${strBs} (De: ${strDe} mm)`;
+
+                // Update SVG Geometry, Pressure Alert Visuals, Velocity Profile & Chart
+                rebuildSvgGeometry(res);
+                updatePressureAlertVisuals(res);
+                updateVelocityProfile(res);
+                updateChart(res);
+            }
+
+            /* =====================================================================
+             * 8. GOAL SEEK SOLVER (HIGH-PRECISION BISECTION + MULTI-INTERVAL SCAN)
+             * ===================================================================== */
+            function showGoalSeekFeedback(ok, htmlMsg) {
+                dom.gsFeedback.classList.remove(
+                    'hidden',
+                    'bg-emerald-50', 'border-emerald-300', 'text-emerald-900',
+                    'bg-rose-50', 'border-rose-300', 'text-rose-900'
+                );
+                if (ok) {
+                    dom.gsFeedback.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                } else {
+                    dom.gsFeedback.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                }
+                dom.gsFeedback.innerHTML = htmlMsg;
+            }
+
+            function runGoalSeek() {
+                const targetKey = dom.gsTargetVar.value;
+                const changeKey = dom.gsChangeVar.value;
+                const targetVal = parseUSNumber(dom.gsTargetVal.value);
+
+                if (!Number.isFinite(targetVal) || targetVal <= 0) {
+                    showGoalSeekFeedback(false, '<strong>Invalid target value.</strong> Please enter a positive numeric value using a dot (.) for decimals.');
+                    return;
+                }
+
+                // Normalize input box display to US dot format
+                dom.gsTargetVal.value = fmtInput(targetVal, TARGET_META[targetKey].type === 'ks' ? 3 : 2);
+
+                const meta = PARAM_META[changeKey];
+                const evalAt = (x) => {
+                    const testState = { ...state, [changeKey]: x };
+                    return computePhysics(testState)[targetKey];
+                };
+
+                // Check sensitivity: does changing `changeKey` affect `targetKey` at all?
+                const vMin = evalAt(meta.min);
+                const vMid = evalAt((meta.min + meta.max) * 0.5);
+                const vMax = evalAt(meta.max);
+                if (Math.abs(vMax - vMin) < 1e-10 && Math.abs(vMid - vMin) < 1e-10) {
+                    showGoalSeekFeedback(
+                        false,
+                        `<strong>Independent variable:</strong> ${TARGET_META[targetKey].label} does not depend on ${meta.label} in this Newtonian model.`
+                    );
+                    return;
+                }
+
+                // Scan across [min, max] in fine sub-intervals to bracket any root (handles non-monotonic cases like theta)
+                const samples = 200;
+                let bracket = null;
+                let minVal = Infinity;
+                let maxVal = -Infinity;
+
+                let prevX = meta.min;
+                let prevF = evalAt(prevX) - targetVal;
+                minVal = Math.min(minVal, prevF + targetVal);
+                maxVal = Math.max(maxVal, prevF + targetVal);
+
+                for (let i = 1; i <= samples; i++) {
+                    const curX = meta.min + ((meta.max - meta.min) * i) / samples;
+                    const curY = evalAt(curX);
+                    const curF = curY - targetVal;
+                    minVal = Math.min(minVal, curY);
+                    maxVal = Math.max(maxVal, curY);
+
+                    if (Math.abs(curF) < 1e-9) {
+                        bracket = [curX, curX];
+                        break;
+                    }
+                    if ((prevF < 0 && curF > 0) || (prevF > 0 && curF < 0)) {
+                        bracket = [prevX, curX];
+                        break;
+                    }
+                    prevX = curX;
+                    prevF = curF;
+                }
+
+                if (!bracket) {
+                    const tType = TARGET_META[targetKey].type;
+                    const tUnit = TARGET_META[targetKey].unit;
+                    showGoalSeekFeedback(
+                        false,
+                        `<strong>Target out of range:</strong> Within ${meta.label} &isin; [${fmt(meta.min, 'input')}, ${fmt(meta.max, 'input')}] ${meta.unit}, ` +
+                        `${TARGET_META[targetKey].label} spans <strong>${fmt(minVal, tType)} to ${fmt(maxVal, tType)} ${tUnit}</strong>.`
+                    );
+                    return;
+                }
+
+                // High-precision bisection (60 iterations -> machine precision)
+                let lo = bracket[0];
+                let hi = bracket[1];
+                let fLo = evalAt(lo) - targetVal;
+                let bestX = (lo + hi) * 0.5;
+
+                for (let iter = 0; iter < 60; iter++) {
+                    bestX = (lo + hi) * 0.5;
+                    const fMid = evalAt(bestX) - targetVal;
+                    if (Math.abs(fMid) < 1e-11) break;
+                    if ((fLo < 0 && fMid < 0) || (fLo > 0 && fMid > 0)) {
+                        lo = bestX;
+                        fLo = fMid;
+                    } else {
+                        hi = bestX;
+                    }
+                }
+
+                // Apply exact solution without slider step rounding
+                state[changeKey] = bestX;
+                if (rngInputs[changeKey]) {
+                    rngInputs[changeKey].step = 'any';
+                }
+
+                renderAll();
+
+                const achieved = computePhysics(state)[targetKey];
+                const tType = TARGET_META[targetKey].type;
+                const tUnit = TARGET_META[targetKey].unit;
+                showGoalSeekFeedback(
+                    true,
+                    `<strong>Converged!</strong> Set <strong>${meta.label} = ${fmt(bestX, 'input')} ${meta.unit}</strong> ` +
+                    `to achieve <strong>${TARGET_META[targetKey].label} = ${fmt(achieved, tType)} ${tUnit}</strong>.`
+                );
+            }
+
+            /* =====================================================================
+             * 9. EVENT LISTENERS & INITIALIZATION
+             * ===================================================================== */
+            function bindEvents() {
+                // Mode Tabs
+                dom.tabForward.addEventListener('click', () => {
+                    dom.panelForward.classList.remove('hidden');
+                    dom.panelGoalSeek.classList.add('hidden');
+                    dom.tabForward.classList.add('text-white', 'bg-slate-900', 'border-cyan-400');
+                    dom.tabForward.classList.remove('text-slate-400', 'border-transparent');
+                    dom.tabGoalSeek.classList.remove('text-white', 'bg-slate-900', 'border-cyan-400');
+                    dom.tabGoalSeek.classList.add('text-slate-400', 'border-transparent');
+                });
+
+                dom.tabGoalSeek.addEventListener('click', () => {
+                    dom.panelGoalSeek.classList.remove('hidden');
+                    dom.panelForward.classList.add('hidden');
+                    dom.tabGoalSeek.classList.add('text-white', 'bg-slate-900', 'border-cyan-400');
+                    dom.tabGoalSeek.classList.remove('text-slate-400', 'border-transparent');
+                    dom.tabForward.classList.remove('text-white', 'bg-slate-900', 'border-cyan-400');
+                    dom.tabForward.classList.add('text-slate-400', 'border-transparent');
+                });
+
+                // Parameter Sliders & Text Inputs
+                Object.keys(DEFAULTS).forEach((k) => {
+                    const meta = PARAM_META[k];
+
+                    rngInputs[k].addEventListener('pointerdown', () => {
+                        rngInputs[k].step = String(meta.sliderStep);
+                    });
+
+                    rngInputs[k].addEventListener('input', (e) => {
+                        const val = parseFloat(e.target.value);
+                        if (Number.isFinite(val)) {
+                            state[k] = clamp(val, meta.min, meta.max);
+                            renderAll();
+                        }
+                    });
+
+                    txtInputs[k].addEventListener('input', (e) => {
+                        const val = parseUSNumber(e.target.value);
+                        if (Number.isFinite(val) && val > 0) {
+                            state[k] = clamp(val, meta.min, meta.max);
+                            rngInputs[k].step = 'any';
+                            renderAll(k);
+                        }
+                    });
+
+                    txtInputs[k].addEventListener('blur', () => {
+                        txtInputs[k].value = fmtInput(state[k], PRECISION.input);
+                    });
+
+                    txtInputs[k].addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            txtInputs[k].blur();
+                        }
+                    });
+                });
+
+                // Reset Defaults
+                dom.btnReset.addEventListener('click', () => {
+                    Object.keys(DEFAULTS).forEach((k) => {
+                        state[k] = DEFAULTS[k];
+                        rngInputs[k].step = String(PARAM_META[k].sliderStep);
+                    });
+                    dom.gsFeedback.classList.add('hidden');
+                    renderAll();
+                });
+
+                // Layer Visibility Toggles
+                dom.toggleDragFlow.addEventListener('change', (e) => {
+                    dom.layerDragFlow.style.display = e.target.checked ? '' : 'none';
+                });
+
+                dom.toggleBackPressure.addEventListener('change', (e) => {
+                    const vis = e.target.checked ? '' : 'none';
+                    dom.layerBackPressure.style.display = vis;
+                    dom.layerBackPressureChamber.style.display = vis;
+                });
+
+                dom.toggleVelocityProfile.addEventListener('change', (e) => {
+                    dom.layerVelocityProfile.style.display = e.target.checked ? '' : 'none';
+                });
+
+                // Goal Seek Actions
+                dom.btnGoalSeek.addEventListener('click', runGoalSeek);
+                dom.gsTargetVal.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') runGoalSeek();
+                });
+            }
+
+            window.addEventListener('DOMContentLoaded', () => {
+                initChart();
+                bindEvents();
+                renderAll();
+                requestAnimationFrame(animateFrame);
+            });
+        })();
+    </script>
+</body>
+</html>
